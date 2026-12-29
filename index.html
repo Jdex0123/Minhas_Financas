@@ -6,6 +6,7 @@
   <title>Minhas Finanças — Gabriel</title>
   <meta name="theme-color" content="#0f172a" />
   <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <style>
@@ -724,57 +725,47 @@
       localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(cfg));
       syncPull();
     }
-    function scheduleSyncPush() {
-      const cfg = getSbConfig();
-      if (!cfg.url || !cfg.key) return;
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(syncPush, 800);
-    }
-    async function syncPush() {
-      const cfg = getSbConfig();
-      if (!cfg.url || !cfg.key) return;
-      setSyncStatus('syncing', 'Salvando...');
-      try {
-        const res = await fetch(`${cfg.url}/rest/v1/app_state?on_conflict=id`, {
-          method: 'POST',
-          headers: {
-            'apikey': cfg.key,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates'
-          },
-          body: JSON.stringify({ id: cfg.id, data: state, updated_at: new Date().toISOString() })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        setSyncStatus('ok', 'Sincronizado');
-      } catch {
-        setSyncStatus('err', 'Erro sync');
-      }
-    }
-    async function syncPull() {
-      const cfg = getSbConfig();
-      if (!cfg.url || !cfg.key) { setSyncStatus('', 'Local'); return; }
-      setSyncStatus('syncing', 'Buscando...');
-      try {
-        const res = await fetch(`${cfg.url}/rest/v1/app_state?id=eq.${encodeURIComponent(cfg.id)}&select=data`, {
-          headers: { 'apikey': cfg.key}
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = await res.json();
-        if (rows.length && rows[0].data) {
-          state = rows[0].data;
-          if (!state.mercado) state.mercado = structuredClone(DEFAULT_STATE.mercado);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          renderAll();
-          setSyncStatus('ok', 'Sincronizado');
-        } else {
-          await syncPush();
-        }
-            } catch (err) {
-        setSyncStatus('err', 'Erro: ' + (err.message || err));
-      }
-      
-    }
+    function getSbClient() {
+  const cfg = getSbConfig();
+  if (!cfg.url || !cfg.key) return null;
+  return window.supabase.createClient(cfg.url, cfg.key);
+}
 
+async function syncPush() {
+  const sb = getSbClient();
+  const cfg = getSbConfig();
+  if (!sb) { setSyncStatus('local', 'Local'); return; }
+  setSyncStatus('syncing', 'Sincronizando...');
+  try {
+    const { error } = await sb.from('app_state').upsert({ id: cfg.id, data: state });
+    if (error) throw error;
+    setSyncStatus('ok', 'Sincronizado');
+  } catch (err) {
+    setSyncStatus('err', 'Erro: ' + (err.message || err));
+  }
+}
+
+async function syncPull() {
+  const sb = getSbClient();
+  const cfg = getSbConfig();
+  if (!sb) { setSyncStatus('local', 'Local'); return; }
+  setSyncStatus('syncing', 'Buscando...');
+  try {
+    const { data, error } = await sb.from('app_state').select('data').eq('id', cfg.id).maybeSingle();
+    if (error) throw error;
+    if (data && data.data) {
+      state = data.data;
+      if (!state.mercado) state.mercado = [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      setSyncStatus('ok', 'Sincronizado');
+    } else {
+      await syncPush();
+    }
+  } catch (err) {
+    setSyncStatus('err', 'Erro: ' + (err.message || err));
+  }
+}
     function exportBackup() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
