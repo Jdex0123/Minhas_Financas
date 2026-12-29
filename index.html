@@ -770,9 +770,10 @@
         } else {
           await syncPush();
         }
-      } catch {
-        setSyncStatus('err', 'Erro sync');
+            } catch (err) {
+        setSyncStatus('err', 'Erro: ' + (err.message || err));
       }
+      
     }
 
     function exportBackup() {
