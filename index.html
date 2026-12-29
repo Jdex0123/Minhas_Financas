@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minhas Finanças — Gabriel</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #1b2742;
+      --border: #263554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #f59e0b;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 24px; }
+    
+    .top-bar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(11, 17, 32, 0.96); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    header {
+      padding: 10px 14px 6px; display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-size: 15px; font-weight: 700; }
+    .sync-badge {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+      cursor: pointer; display: flex; align-items: center; gap: 5px;
+    }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .sync-badge.ok { color: #86efac; border-color: #166534; }
+    .sync-badge.ok .sync-dot { background: var(--green); }
+    .sync-badge.err { color: #fca5a5; border-color: #7f1d1d; }
+    .sync-badge.err .sync-dot { background: var(--red); }
+    .sync-badge.syncing .sync-dot { background: var(--yellow); }
+
+    nav {
+      display: flex; gap: 5px; overflow-x: auto; padding: 4px 12px 8px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav button {
+      flex: 0 0 auto;
+      background: var(--card-2); color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 99px;
+      font-size: 11px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px;
+      cursor: pointer; white-space: nowrap;
+    }
+    nav button span.ico { font-size: 13px; line-height: 1; }
+    nav button.active {
+      color: #082f49; background: var(--accent); border-color: var(--accent);
+    }
+
+    main { padding: 12px; max-width: 720px; margin: 0 auto; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
+    }
+    .card h2 { font-size: 13px; color: var(--muted); margin-bottom: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card-2); border-radius: 10px; padding: 10px; }
+    .stat .label { font-size: 11px; color: var(--muted); }
+    .stat .val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .accent { color: var(--accent); }
+    .yellow { color: var(--yellow); }
+
+    label.field { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    input[type="text"], input[type="number"], input[type="url"], input[type="password"], select {
+      width: 100%; margin-top: 4px; padding: 9px 11px;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; font-size: 14px;
+    }
+    input[type="range"] { width: 100%; margin-top: 6px; accent-color: var(--accent); }
+
+    button {
+      background: var(--accent); color: #082f49; border: none;
+      border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    button.secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); padding: 6px 10px; font-size: 12px; }
+    button.small { padding: 6px 10px; font-size: 12px; }
+    button.full { width: 100%; }
+
+    .row-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .row-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .row-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .row-left input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--green); flex-shrink: 0; }
+    .row-title { font-size: 14px; font-weight: 600; word-break: break-word; }
+    .row-title.checked { text-decoration: line-through; color: var(--muted); }
+    .row-sub { font-size: 12px; color: var(--muted); }
+    .tag {
+      display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent); margin-left: 6px; font-weight: 600;
+    }
+    .tag.mercado { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .tag.carro { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+
+    .inline-edit { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .inline-edit input { margin-top: 0; padding: 5px 8px; font-size: 13px; width: 78px; }
+
+    .toggle-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .toggle-box span { font-size: 13px; font-weight: 600; }
+    .toggle-box input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <header>
+      <h1>💰 Minhas Finanças</h1>
+      <div id="syncBadge" class="sync-badge" onclick="syncPull()" title="Toque para sincronizar">
+        <span class="sync-dot"></span>
+        <span id="syncText">Local</span>
+      </div>
+    </header>
+    <nav>
+      <button class="active" onclick="showTab('financas', this)"><span class="ico">💵</span>Finanças</button>
+      <button onclick="showTab('mercado', this)"><span class="ico">🛒</span>Mercado</button>
+      <button onclick="showTab('cartoes', this)"><span class="ico">💳</span>Cartões</button>
+      <button onclick="showTab('emprestimo', this)"><span class="ico">🏦</span>Empréstimo</button>
+      <button onclick="showTab('dividas', this)"><span class="ico">📄</span>Dívidas</button>
+      <button onclick="showTab('sonhos', this)"><span class="ico">🎯</span>Sonhos</button>
+      <button onclick="showTab('backup', this)"><span class="ico">⚙️</span>Sync</button>
+    </nav>
+  </div>
+
+  <main>
+    <!-- ABA 1: FINANÇAS -->
+    <section id="tab-financas" class="tab-panel active">
+      <div class="card">
+        <h2>Resumo do Mês</h2>
+        <div class="grid-3">
+          <div class="stat"><div class="label">Entradas</div><div id="finEntradas" class="val green">R$ 0</div></div>
+          <div class="stat"><div class="label">Despesas</div><div id="finDespesas" class="val red">R$ 0</div></div>
+          <div class="stat"><div class="label">Sobra</div><div id="finSobra" class="val accent">R$ 0</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Entradas Mensais</h2>
+        <div class="grid-2">
+          <label class="field">Salário (R$)
+            <input type="number" id="inSalario" step="0.01" onchange="updateIncome('salario', this.value)" />
+          </label>
+          <label class="field">Esposa (R$)
+            <input type="number" id="inEsposa" step="0.01" onchange="updateIncome('esposa', this.value)" />
+          </label>
+          <label class="field">VR / VA (R$)
+            <input type="number" id="inVr" step="0.01" onchange="updateIncome('vr', this.value)" />
+          </label>
+          <label class="field">Extra (R$)
+            <input type="number" id="inExtra" step="0.01" onchange="updateIncome('extra', this.value)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Despesas Mensais (Marque para somar)</h2>
+        <div id="listaDespesas"></div>
+        <div style="margin-top:12px; display:grid; grid-template-columns: 1fr 100px 80px; gap:6px;">
+          <input type="text" id="newDespNome" placeholder="Nova despesa" />
+          <input type="number" id="newDespVal" placeholder="R$" step="0.01" />
+          <button onclick="addDespesa()">+ Add</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: MERCADO (LISTA DE COMPRAS) -->
+    <section id="tab-mercado" class="tab-panel">
+      <div class="card">
+        <h2>Resumo do Supermercado</h2>
+        <div class="grid-2">
+          <div class="stat"><div class="label">Total da Lista</div><div id="merTotalLista" class="val accent">R$ 0,00</div></div>
+          <div class="stat"><div class="label">No Carrinho (marcados)</div><div id="merTotalCarrinho" class="val green">R$ 0,00</div></div>
+        </div>
+        <div style="margin-top:12px;">
+          <div class="toggle-box">
+            <span>Enviar valor do mercado para Finanças</span>
+            <input type="checkbox" id="merIncluirFinancas" onchange="toggleMercadoFinancas(this.checked)" />
+          </div>
+          <label class="field">Qual valor enviar para Finanças?
+            <select id="merModoSoma" onchange="setMercadoModo(this.value)">
+              <option value="lista">Total da lista inteira</option>
+              <option value="carrinho">Apenas itens marcados no carrinho</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Adicionar Produto</h2>
+        <div style="display:grid; gap:8px;">
+          <input type="text" id="merNome" placeholder="Ex.: Arroz 5kg, Leite, Café..." />
+          <div style="display:grid; grid-template-columns: 1fr 1fr 80px; gap:8px;">
+            <input type="number" id="merQtd" placeholder="Qtd" min="1" step="1" value="1" />
+            <input type="number" id="merPreco" placeholder="Preço un. (R$)" min="0" step="0.01" />
+            <button onclick="addMercadoItem()">+ Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h2 style="margin-bottom:0;">Lista de Compras</h2>
+          <button class="secondary small" onclick="limparMarcadosMercado()">Limpar marcados</button>
+        </div>
+        <div id="listaMercado"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: CARTÕES -->
+    <section id="tab-cartoes" class="tab-panel">
+      <div class="card">
+        <h2>Faturas & Cartões</h2>
+        <div class="toggle-box">
+          <span>Somar faturas abertas em Finanças</span>
+          <input type="checkbox" id="cardSomarFin" onchange="toggleCardFinancas(this.checked)" />
+        </div>
+        <div id="listaCartoes"></div>
+        <div style="margin-top:12px; display:grid; grid-template-columns: 1fr 100px 80px; gap:6px;">
+          <input type="text" id="newCardNome" placeholder="Cartão / Compra" />
+          <input type="number" id="newCardVal" placeholder="Fatura R$" step="0.01" />
+          <button onclick="addCartao()">+ Add</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: EMPRÉSTIMO -->
+    <section id="tab-emprestimo" class="tab-panel">
+      <div class="card">
+        <h2>1º Valor Liberado & Dívidas</h2>
+        <label class="field">Valor Liberado no Empréstimo (R$)
+          <input type="number" id="empLiberado" step="0.01" onchange="updateEmp('liberado', this.value)" />
+        </label>
+        <div class="stat" style="margin-top:8px;">
+          <div class="label">Total de Dívidas Ativas (aba Dívidas)</div>
+          <div id="empDividasTotal" class="val red">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2º Custo Inicial do Carro (Pago na compra)</h2>
+        <label class="field">Compra do Carro: <strong id="lblCarroCompra">R$ 0</strong>
+          <input type="number" id="empCarroCompra" step="500" onchange="updateEmp('carroCompra', this.value)" />
+          <input type="range" id="rngCarroCompra" min="10000" max="40000" step="500" oninput="updateEmp('carroCompra', this.value)" />
+        </label>
+        <div class="grid-2">
+          <label class="field">Doc / Transferência (R$)
+            <input type="number" id="empDoc" step="50" onchange="updateEmp('doc', this.value)" />
+          </label>
+          <label class="field">Revisão / Imprevistos (R$)
+            <input type="number" id="empRev" step="50" onchange="updateEmp('revisao', this.value)" />
+          </label>
+          <label class="field">Gasolina Inicial (R$)
+            <input type="number" id="empGas" step="50" onchange="updateEmp('gasolina', this.value)" />
+          </label>
+          <label class="field">Seguro Entrada / Anual (R$)
+            <input type="number" id="empSeg" step="50" onchange="updateEmp('seguro', this.value)" />
+          </label>
+          <label class="field">IPVA / Licenc. (R$)
+            <input type="number" id="empIpva" step="50" onchange="updateEmp('ipva', this.value)" />
+          </label>
+          <label class="field">3º Reserva Emergência (R$)
+            <input type="number" id="empRes" step="100" onchange="updateEmp('reserva', this.value)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4º Sobra Automática (TIM / Moto / Imprevistos)</h2>
+        <div class="stat">
+          <div class="label">Saldo Livre Final</div>
+          <div id="empSobraFinal" class="val green" style="font-size:22px;">R$ 0,00</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 5: DÍVIDAS -->
+    <section id="tab-dividas" class="tab-panel">
+      <div class="card">
+        <h2>Total das Dívidas Marcadas</h2>
+        <div class="stat"><div class="label">Valor para quitar</div><div id="divTotal" class="val red">R$ 0,00</div></div>
+      </div>
+      <div class="card">
+        <h2>Lista de Dívidas</h2>
+        <div id="listaDividas"></div>
+        <div style="margin-top:12px; display:grid; grid-template-columns: 1fr 100px 80px; gap:6px;">
+          <input type="text" id="newDivNome" placeholder="Credor (ex.: TIM)" />
+          <input type="number" id="newDivVal" placeholder="R$" step="0.01" />
+          <button onclick="addDivida()">+ Add</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 6: SONHOS -->
+    <section id="tab-sonhos" class="tab-panel">
+      <div class="card">
+        <h2>Metas & Sonhos</h2>
+        <div id="listaSonhos"></div>
+        <div style="margin-top:12px; display:grid; grid-template-columns: 1fr 100px 80px; gap:6px;">
+          <input type="text" id="newSonhoNome" placeholder="Nova meta" />
+          <input type="number" id="newSonhoVal" placeholder="Meta R$" step="0.01" />
+          <button onclick="addSonho()">+ Add</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 7: BACKUP & SUPABASE -->
+    <section id="tab-backup" class="tab-panel">
+      <div class="card">
+        <h2>Sincronização em Tempo Real (Supabase)</h2>
+        <label class="field">Project URL
+          <input type="url" id="sbUrl" placeholder="https://xxxx.supabase.co" />
+        </label>
+        <label class="field">Publishable / anon key
+          <input type="password" id="sbKey" placeholder="sb_publishable_... ou eyJ..." />
+        </label>
+        <label class="field">ID da Família (igual nos 3 celulares)
+          <input type="text" id="sbId" value="gabriel-principal" />
+        </label>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="full" onclick="saveSupabaseConfig()">Salvar & Testar</button>
+          <button class="secondary" onclick="syncPull()">Puxar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Backup Local (JSON)</h2>
+        <div style="display:flex; gap:8px;">
+          <button class="secondary full" onclick="exportBackup()">Exportar JSON</button>
+          <label class="secondary" style="padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--card-2); font-size:13px; font-weight:700; cursor:pointer; text-align:center; width:100%;">
+            Importar JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'gabriel_financas_v3';
+    const SB_CONFIG_KEY = 'gabriel_sb_cfg_v1';
+
+    const DEFAULT_STATE = {
+      income: { salario: 2600, esposa: 1200, vr: 400, extra: 0 },
+      despesas: [
+        { id: 1, nome: 'Parcela Empréstimo (RIBA BRASIL)', valor: 1000.38, active: true, tag: '' },
+        { id: 2, nome: 'Carro: Seguro (mensal)', valor: 160, active: false, tag: 'Carro' },
+        { id: 3, nome: 'Carro: Combustível', valor: 300, active: false, tag: 'Carro' },
+        { id: 4, nome: 'Carro: Manutenção', valor: 175, active: false, tag: 'Carro' },
+        { id: 5, nome: 'Carro: IPVA + Licenc. (diluído)', valor: 95, active: false, tag: 'Carro' }
+      ],
+      mercado: {
+        incluirFinancas: true,
+        modoSoma: 'lista',
+        items: [
+          { id: 101, nome: 'Arroz 5kg', qtd: 1, preco: 29.90, checked: false },
+          { id: 102, nome: 'Feijão 1kg', qtd: 2, preco: 8.50, checked: false },
+          { id: 103, nome: 'Leite (cx)', qtd: 4, preco: 4.99, checked: false }
+        ]
+      },
+      somarCartoes: false,
+      cartoes: [
+        { id: 201, nome: 'Cartão Principal', valor: 0, active: true }
+      ],
+      emprestimo: {
+        liberado: 34774.10, carroCompra: 25000, doc: 1300, revisao: 1300,
+        gasolina: 400, seguro: 0, ipva: 0, reserva: 0
+      },
+      dividas: [
+        { id: 301, nome: 'Banco do Brasil (Serasa)', valor: 2403.82, active: true },
+        { id: 302, nome: 'Picpay (Serasa)', valor: 61.73, active: true },
+        { id: 303, nome: 'Mercado Pago (Serasa)', valor: 377.16, active: true },
+        { id: 304, nome: 'VIP BR Telecom 1', valor: 27.32, active: true },
+        { id: 305, nome: 'VIP BR Telecom 2', valor: 43.24, active: true },
+        { id: 306, nome: 'Cartão Nubank', valor: 1300.00, active: true },
+        { id: 307, nome: 'TIM (confirmar valor)', valor: 0, active: false }
+      ],
+      sonhos: [
+        { id: 401, nome: 'Reserva de Emergência', valor: 5000 },
+        { id: 402, nome: 'Moto Usada', valor: 8000 }
+      ]
+    };
+
+    let state = loadState();
+    let syncTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!parsed.mercado) parsed.mercado = structuredClone(DEFAULT_STATE.mercado);
+        return parsed;
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      scheduleSyncPush();
+    }
+
+    function brl(v) {
+      return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+ 
