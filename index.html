@@ -926,13 +926,15 @@
 
     function renderMercado() {
       const box = document.getElementById('listaMercado');
-      const total = (state.mercado || []).reduce((s, m) => s + (Number(m.qtd) || 1) * (Number(m.preco) || 0), 0);
+      const lista = Array.isArray(state.mercado) ? state.mercado : [];
+const total = lista.reduce((s, m) => s + (Number(m.qtd) || 1) * (Number(m.preco) || 0), 0);
+      
       document.getElementById('mercTotal').textContent = brl(total);
-      if (!state.mercado.length) {
+      if (!lista.length){
         box.innerHTML = '<div class="empty">Lista vazia.</div>';
         return;
       }
-      box.innerHTML = state.mercado.map(m => `
+      box.innerHTML = lista.map(m => `
         <div class="list-item ${m.checked ? 'checked' : ''}">
           <div class="item-left">
             <input type="checkbox" ${m.checked ? 'checked' : ''} onchange="toggleMercado('${m.id}')" />
@@ -1237,7 +1239,13 @@
             entradas: { ...DEFAULT_STATE.entradas, ...(data.data.entradas || {}) },
             promocoes: Array.isArray(data.data.promocoes) ? data.data.promocoes : []
           };
-          if (!state.mercado) state.mercado = [];
+          if (!Array.isArray(state.mercado)) state.mercado = [];
+if (!Array.isArray(state.despesas)) state.despesas = [];
+if (!Array.isArray(state.cartoes)) state.cartoes = [];
+if (!Array.isArray(state.dividas)) state.dividas = [];
+if (!Array.isArray(state.sonhos)) state.sonhos = [];
+if (!Array.isArray(state.promocoes)) state.promocoes = [];
+          
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           setSyncStatus('ok', 'Sincronizado');
