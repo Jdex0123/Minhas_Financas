@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Minhas Finanças — Gabriel</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #131c31;
+      --card-2: #1b2742;
+      --border: #263554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 8px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sync-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 55%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sync-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .sync-badge.ok { border-color: rgba(34,197,94,0.45); color: #4ade80; }
+    .sync-badge.ok .dot { background: var(--green); }
+    .sync-badge.err { border-color: rgba(239,68,68,0.45); color: #f87171; }
+    .sync-badge.err .dot { background: var(--red); }
+    .sync-badge.syncing { border-color: rgba(56,189,248,0.45); color: #38bdf8; }
+    .sync-badge.syncing .dot { background: var(--accent); }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 0 0 auto;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #062135;
+      border-color: var(--accent);
+    }
+
+    main { padding: 14px; max-width: 680px; margin: 0 auto; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .stat {
+      background: var(--card-2);
+      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+    }
+    .stat .label { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    .stat .val { font-size: 0.95rem; font-weight: 700; }
+    .green { color: #4ade80; }
+    .red { color: #f87171; }
+    .blue { color: #38bdf8; }
+    .amber { color: #fbbf24; }
+
+    label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      background: #0d1526;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .field { margin-bottom: 10px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #062135; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .list-item.checked .item-title {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .item-left input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--green);
+      flex-shrink: 0;
+    }
+    .item-title { font-size: 0.9rem; font-weight: 600; }
+    .item-sub { font-size: 0.78rem; color: var(--muted); }
+    .tag {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(245,158,11,0.18);
+      color: #fbbf24;
+      margin-left: 6px;
+      font-weight: 600;
+    }
+    .tag-blue {
+      background: rgba(56,189,248,0.18);
+      color: #38bdf8;
+    }
+    .tag-green {
+      background: rgba(34,197,94,0.18);
+      color: #4ade80;
+    }
+    .del-btn {
+      background: rgba(239,68,68,0.18);
+      color: #f87171;
+      border: 1px solid rgba(239,68,68,0.3);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 16px 8px;
+    }
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #0d1526;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 999px;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      z-index: 100;
+      display: none;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <div class="brand">💰 Minhas Finanças</div>
+      <div id="syncBadge" class="sync-badge"><span class="dot"></span><span id="syncText">Local</span></div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="financas">💵 Finanças</button>
+      <button class="tab-btn" data-tab="entregas">🛵 Entregas</button>
+      <button class="tab-btn" data-tab="mercado">🛒 Mercado</button>
+      <button class="tab-btn" data-tab="cartoes">💳 Cartões</button>
+      <button class="tab-btn" data-tab="dividas">📄 Dívidas</button>
+      <button class="tab-btn" data-tab="sonhos">🎯 Sonhos</button>
+      <button class="tab-btn" data-tab="sync">☁️ Sync</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- FINANÇAS -->
+    <section id="tab-financas" class="tab-pane active">
+      <div class="card">
+        <h2>Resumo do Mês</h2>
+        <div class="grid-3">
+          <div class="stat">
+            <div class="label">Entradas</div>
+            <div id="resEntradas" class="val green">R$ 0,00</div>
+          </div>
+          <div class="stat">
+            <div class="label">Despesas</div>
+            <div id="resDespesas" class="val red">R$ 0,00</div>
+          </div>
+          <div class="stat">
+            <div class="label">Sobra</div>
+            <div id="resSobra" class="val blue">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Entradas Mensais</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="inSalario">Salário (R$)</label>
+            <input id="inSalario" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="inEsposa">Esposa (R$)</label>
+            <input id="inEsposa" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="inVr">VR / VA (R$)</label>
+            <input id="inVr" type="number" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="inExtra">Extra (R$)</label>
+            <input id="inExtra" type="number" step="0.01" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Despesas Mensais (marque para somar)</h2>
+        <div id="listaDespesas"></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="novaDespNome">Nova despesa</label>
+            <input id="novaDespNome" type="text" placeholder="Ex.: Água, Internet..." />
+          </div>
+          <div class="field">
+            <label for="novaDespValor">Valor (R$)</label>
+            <input id="novaDespValor" type="number" step="0.01" placeholder="0,00" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="novaDespTag">Categoria (opcional)</label>
+          <input id="novaDespTag" type="text" placeholder="Ex.: Casa, Carro, Fixo" />
+        </div>
+        <button class="btn btn-primary" onclick="addDespesa()" style="width:100%;">+ Adicionar Despesa</button>
+      </div>
+    </section>
+
+    <!-- ENTREGAS (EMPRESA) -->
+    <section id="tab-entregas" class="tab-pane">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin-bottom:0;">Entregas (Hoje)</h2>
+          <button class="btn btn-secondary" onclick="loadEntregas()" style="padding:6px 10px;font-size:0.78rem;">↻ Atualizar</button>
+        </div>
+        <div class="grid-3">
+          <div class="stat">
+            <div class="label">Faturado</div>
+            <div id="entHojeBruto" class="val green">R$ 0,00</div>
+          </div>
+          <div class="stat">
+            <div class="label">Gasolina</div>
+            <div id="entHojeGas" class="val red">R$ 0,00</div>
+          </div>
+          <div class="stat">
+            <div class="label">Lucro</div>
+            <div id="entHojeLucro" class="val blue">R$ 0,00</div>
+          </div>
+        </div>
+        <div id="entHojeMeta" class="item-sub" style="margin-top:8px;">0 corridas • 0,0 km hoje</div>
+      </div>
+
+      <div class="card">
+        <h2>Fechamento do Mês & Parcela da Moto</h2>
+        <div class="grid-3" style="margin-bottom:10px;">
+          <div class="stat">
+            <div class="label">Faturado Mês</div>
+            <div id="entMesBruto" class="val green">R$ 0,00</div>
+          </div>
+          <div class="stat">
+            <div class="label">Gasolina Mês</div>
+            <div id="entMesGas" class="val red">R$ 0,00</div>
+          </div>
+          <div class="stat">
+            <div class="label">Lucro Mês</div>
+            <div id="entMesLucro" class="val blue">R$ 0,00</div>
+          </div>
+        </div>
+        <div class="stat">
+          <div class="label">Meta para cobrir parcela mensal (R$ 660,00 • 36x • caução R$ 2.000)</div>
+          <div id="entParcelaTexto" class="val amber">R$ 0,00 / R$ 660,00 (0%)</div>
+          <div class="progress-bar"><div id="entParcelaBar" class="progress-fill" style="width:0%;"></div></div>
+          <div id="entSobraMoto" class="item-sub" style="margin-top:6px;">Saldo após parcela da moto: R$ -660,00</div>
+        </div>
+      </div>
+
+      <!-- PROMOÇÕES POR HORÁRIO -->
+      <div class="card">
+        <h2>Promoções / Bônus por Horário</h2>
+        <div class="item-sub" style="margin-bottom:10px;">
+          Cadastre o horário e o valor extra por entrega. O app soma automaticamente em todas as corridas feitas dentro dessa faixa de horário (inclusive se virar a meia-noite).
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="promoNome">Nome / App (opcional)</label>
+            <input id="promoNome" type="text" placeholder="Ex.: Pico iFood almoço" />
+          </div>
+          <div class="field">
+            <label for="promoBonus">Bônus por entrega (R$)</label>
+            <input id="promoBonus" type="number" step="0.01" placeholder="3,00" />
+          </div>
+          <div class="field">
+            <label for="promoInicio">Hora início</label>
+            <input id="promoInicio" type="time" value="12:00" />
+          </div>
+          <div class="field">
+            <label for="promoFim">Hora fim</label>
+            <input id="promoFim" type="time" value="14:00" />
+          </div>
+          <div class="field">
+            <label for="promoData">Data (deixe vazio p/ todo dia)</label>
+            <input id="promoData" type="date" />
+          </div>
+          <div class="field">
+            <label for="promoApp">Filtrar App (opcional)</label>
+            <input id="promoApp" type="text" placeholder="Todos (ou iFood, 99...)" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addPromocao()" style="width:100%;margin-bottom:12px;">+ Adicionar Promoção</button>
+        <div id="listaPromocoes"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <h2 style="margin-bottom:0;">Corridas Recentes (Supabase)</h2>
+          <button class="btn btn-secondary" onclick="carregarDemoEntregas()" style="padding:5px 9px;font-size:0.74rem;">Carregar demo</button>
+        </div>
+        <div id="entStatus" class="item-sub" style="margin-bottom:8px;"></div>
+        <div id="listaEntregas"></div>
+      </div>
+    </section>
+
+    <!-- MERCADO -->
+    <section id="tab-mercado" class="tab-pane">
+      <div class="card">
+        <h2>Lista de Mercado</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="mercNome">Item</label>
+            <input id="mercNome" type="text" placeholder="Ex.: Arroz 5kg" />
+          </div>
+          <div class="field">
+            <label for="mercQtd">Qtd / Preço est. (R$)</label>
+            <div style="display:flex;gap:6px;">
+              <input id="mercQtd" type="number" value="1" min="1" style="width:70px;" />
+              <input id="mercPreco" type="number" step="0.01" placeholder="0,00" />
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="addMercado()" style="flex:1;">+ Adicionar</button>
+          <button class="btn btn-secondary" onclick="limparMercadoMarcados()">Limpar marcados</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Total Estimado: <span id="mercTotal" class="green">R$ 0,00</span></h2>
+        <div id="listaMercado"></div>
+      </div>
+    </section>
+
+    <!-- CARTÕES -->
+    <section id="tab-cartoes" class="tab-pane">
+      <div class="card">
+        <h2>Adicionar Cartão / Fatura</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="cartNome">Nome do Cartão</label>
+            <input id="cartNome" type="text" placeholder="Ex.: Nubank" />
+          </div>
+          <div class="field">
+            <label for="cartFatura">Fatura Atual (R$)</label>
+            <input id="cartFatura" type="number" step="0.01" placeholder="0,00" />
+          </div>
+          <div class="field">
+            <label for="cartLimite">Limite (R$)</label>
+            <input id="cartLimite" type="number" step="0.01" placeholder="0,00" />
+          </div>
+          <div class="field">
+            <label for="cartVenc">Dia do Vencimento</label>
+            <input id="cartVenc" type="number" min="1" max="31" placeholder="10" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addCartao()" style="width:100%;">+ Adicionar Cartão</button>
+      </div>
+      <div class="card">
+        <h2>Meus Cartões</h2>
+        <div id="listaCartoes"></div>
+      </div>
+    </section>
+
+    <!-- DÍVIDAS -->
+    <section id="tab-dividas" class="tab-pane">
+      <div class="card">
+        <h2>Cadastrar Dívida / Acordo</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="divNome">Descrição</label>
+            <input id="divNome" type="text" placeholder="Ex.: Acordo loja" />
+          </div>
+          <div class="field">
+            <label for="divValor">Valor Total (R$)</label>
+            <input id="divValor" type="number" step="0.01" placeholder="0,00" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addDivida()" style="width:100%;">+ Adicionar Dívida</button>
+      </div>
+      <div class="card">
+        <h2>Dívidas Cadastradas</h2>
+        <div id="listaDividas"></div>
+      </div>
+    </section>
+
+    <!-- SONHOS -->
+    <section id="tab-sonhos" class="tab-pane">
+      <div class="card">
+        <h2>Nova Meta / Sonho</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="sonNome">Meta</label>
+            <input id="sonNome" type="text" placeholder="Ex.: Reserva / Carro" />
+          </div>
+          <div class="field">
+            <label for="sonAlvo">Valor Alvo (R$)</label>
+            <input id="sonAlvo" type="number" step="0.01" placeholder="0,00" />
+          </div>
+          <div class="field" style="grid-column: span 2;">
+            <label for="sonAtual">Valor Guardado (R$)</label>
+            <input id="sonAtual" type="number" step="0.01" placeholder="0,00" />
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addSonho()" style="width:100%;">+ Adicionar Meta</button>
+      </div>
+      <div class="card">
+        <h2>Minhas Metas</h2>
+        <div id="listaSonhos"></div>
+      </div>
+    </section>
+
+    <!-- SYNC -->
+    <section id="tab-sync" class="tab-pane">
+      <div class="card">
+        <h2>Sincronização em Tempo Real (Supabase)</h2>
+        <div class="field">
+          <label for="sbUrl">Project URL</label>
+          <input id="sbUrl" type="url" placeholder="https://seu-projeto.supabase.co" />
+        </div>
+        <div class="field">
+          <label for="sbKey">Publishable / anon key</label>
+          <input id="sbKey" type="password" placeholder="sb_publishable_..." />
+        </div>
+        <div class="field">
+          <label for="sbFamilyId">ID da Família (igual nos 3 celulares)</label>
+          <input id="sbFamilyId" type="text" placeholder="gabriel-principal" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveAndTestSync()" style="flex:1;">Salvar & Testar</button>
+          <button class="btn btn-secondary" onclick="syncPull()">Puxar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Backup Local (JSON)</h2>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="exportBackup()" style="flex:1;">Exportar JSON</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()" style="flex:1;">Importar JSON</button>
+          <input id="importFile" type="file" accept=".json,application/json" style="display:none;" onchange="importBackup(event)" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'minhas_financas_state_v1';
+    const SB_CFG_KEY = 'minhas_financas_sb_cfg_v1';
+    const MOTO_PARCELA = 660;
+
+    const DEFAULT_STATE = {
+      entradas: { salario: 2600, esposa: 1200, vr: 400, extra: 0 },
+      despesas: [
+        { id: 'd2', nome: 'Carro: Seguro (mensal)', valor: 160, tag: 'Carro', checked: false },
+        { id: 'd3', nome: 'Carro: Combustível', valor: 300, tag: 'Carro', checked: false },
+        { id: 'd4', nome: 'Carro: Manutenção', valor: 175, tag: 'Carro', checked: false },
+        { id: 'd5', nome: 'Carro: IPVA + Licenc. (diluído)', valor: 95, tag: 'Carro', checked: false }
+      ],
+      mercado: [],
+      cartoes: [],
+      dividas: [],
+      sonhos: [],
+      promocoes: []
+    };
+
+    let state = loadState();
+    let entregasCache = [];
+    let usandoDemo = false;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          entradas: { ...DEFAULT_STATE.entradas, ...(parsed.entradas || {}) },
+          promocoes: Array.isArray(parsed.promocoes) ? parsed.promocoes : []
+        };
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      schedulePush();
+    }
+
+    let pushTimer = null;
+    function schedulePush() {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        const cfg = getSbConfig();
+        if (cfg.url && cfg.key) syncPush();
+      }, 600);
+    }
+
+    function brl(v) {
+      const n = Number(v) || 0;
+      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function uid() {
+      return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'entregas') loadEntregas();
+      });
+    });
+
+    // Inputs Entradas
+    ['Salario', 'Esposa', 'Vr', 'Extra'].forEach(key => {
+      const el = document.getElementById('in' + key);
+      el.addEventListener('input', () => {
+        state.entradas[key.toLowerCase()] = Number(el.value) || 0;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderResumo();
+        schedulePush();
+      });
+    });
+
+    function addDespesa() {
+      const nome = document.getElementById('novaDespNome').value.trim();
+      const valor = Number(document.getElementById('novaDespValor').value) || 0;
+      const tag = document.getElementById('novaDespTag').value.trim();
+      if (!nome || valor <= 0) return;
+      state.despesas.push({ id: uid(), nome, valor, tag, checked: true });
+      document.getElementById('novaDespNome').value = '';
+      document.getElementById('novaDespValor').value = '';
+      document.getElementById('novaDespTag').value = '';
+      saveState();
+      showToast('Despesa adicionada!');
+    }
+
+    function toggleDespesa(id) {
+      const item = state.despesas.find(x => x.id === id);
+      if (item) { item.checked = !item.checked; saveState(); }
+    }
+
+    function delDespesa(id) {
+      state.despesas = state.despesas.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function addMercado() {
+      const nome = document.getElementById('mercNome').value.trim();
+      const qtd = Number(document.getElementById('mercQtd').value) || 1;
+      const preco = Number(document.getElementById('mercPreco').value) || 0;
+      if (!nome) return;
+      state.mercado.push({ id: uid(), nome, qtd, preco, checked: false });
+      document.getElementById('mercNome').value = '';
+      document.getElementById('mercQtd').value = '1';
+      document.getElementById('mercPreco').value = '';
+      saveState();
+    }
+
+    function toggleMercado(id) {
+      const item = state.mercado.find(x => x.id === id);
+      if (item) { item.checked = !item.checked; saveState(); }
+    }
+
+    function delMercado(id) {
+      state.mercado = state.mercado.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function limparMercadoMarcados() {
+      state.mercado = state.mercado.filter(x => !x.checked);
+      saveState();
+    }
+
+    function addCartao() {
+      const nome = document.getElementById('cartNome').value.trim();
+      const fatura = Number(document.getElementById('cartFatura').value) || 0;
+      const limite = Number(document.getElementById('cartLimite').value) || 0;
+      const venc = Number(document.getElementById('cartVenc').value) || 10;
+      if (!nome) return;
+      state.cartoes.push({ id: uid(), nome, fatura, limite, venc });
+      document.getElementById('cartNome').value = '';
+      document.getElementById('cartFatura').value = '';
+      document.getElementById('cartLimite').value = '';
+      document.getElementById('cartVenc').value = '';
+      saveState();
+    }
+
+    function delCartao(id) {
+      state.cartoes = state.cartoes.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function addDivida() {
+      const nome = document.getElementById('divNome').value.trim();
+      const valor = Number(document.getElementById('divValor').value) || 0;
+      if (!nome || valor <= 0) return;
+      state.dividas.push({ id: uid(), nome, valor, paga: false });
+      document.getElementById('divNome').value = '';
+      document.getElementById('divValor').value = '';
+      saveState();
+    }
+
+    function toggleDivida(id) {
+      const item = state.dividas.find(x => x.id === id);
+      if (item) { item.paga = !item.paga; saveState(); }
+    }
+
+    function delDivida(id) {
+      state.dividas = state.dividas.filter(x => x.id !== id);
+      saveState();
+    }
+
+    function addSonho() {
+      const nome = document.getElementById('sonNome').value.trim();
+      const alvo = Number(document.getElementById('sonAlvo').value) || 0;
+      const atual = Number(document.getElementById('sonAtual').value) || 0;
+      if (!nome || alvo <= 0) return;
+      state.sonhos.push({ id: uid(), nome, alvo, atual });
+      document.getElementById('sonNome').value = '';
+      document.getElementById('sonAlvo').value = '';
+      document.getElementById('sonAtual').value = '';
+      saveState();
+    }
+
+    function delSonho(id) {
+      state.sonhos = state.sonhos.filter(x => x.id !== id);
+      saveState();
+    }
+
+    // Promoções por horário
+    function addPromocao() {
+      const nome = document.getElementById('promoNome').value.trim() || 'Promoção';
+      const bonus = Number(document.getElementById('promoBonus').value) || 0;
+      const inicio = document.getElementById('promoInicio').value;
+      const fim = document.getElementById('promoFim').value;
+      const data = document.getElementById('promoData').value; // '' = todo dia
+      const app = document.getElementById('promoApp').value.trim(); // '' = todos os apps
+      if (bonus <= 0 || !inicio || !fim) return;
+      if (!Array.isArray(state.promocoes)) state.promocoes = [];
+      state.promocoes.push({ id: uid(), nome, bonus, inicio, fim, data, app, ativa: true });
+      document.getElementById('promoNome').value = '';
+      document.getElementById('promoBonus').value = '';
+      document.getElementById('promoApp').value = '';
+      saveState();
+      showToast('Promoção adicionada!');
+    }
+
+    function togglePromocao(id) {
+      const p = (state.promocoes || []).find(x => x.id === id);
+      if (p) { p.ativa = !p.ativa; saveState(); }
+    }
+
+    function delPromocao(id) {
+      state.promocoes = (state.promocoes || []).filter(x => x.id !== id);
+      saveState();
+    }
+
+    function toMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return -1;
+      const [h, m] = hhmm.split(':').map(Number);
+      return (h * 60) + (m || 0);
+    }
+
+    function dateToYMD(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function calcBonusEntrega(dt, plataforma) {
+      if (isNaN(dt)) return 0;
+      const minCorrida = dt.getHours() * 60 + dt.getMinutes();
+      const dataCorrida = dateToYMD(dt);
+      const plat = (plataforma || '').toLowerCase();
+      let bonus = 0;
+
+      (state.promocoes || []).forEach(p => {
+        if (!p.ativa) return;
+        if (p.data && p.data !== dataCorrida) return;
+        if (p.app && !plat.includes(p.app.toLowerCase())) return;
+        const ini = toMinutes(p.inicio);
+        const fim = toMinutes(p.fim);
+        if (ini < 0 || fim < 0) return;
+
+        // Suporta faixa normal (12:00-14:00) e faixa virando a noite (22:00-02:00)
+        const dentro = ini <= fim
+          ? (minCorrida >= ini && minCorrida <= fim)
+          : (minCorrida >= ini || minCorrida <= fim);
+
+        if (dentro) bonus += Number(p.bonus) || 0;
+      });
+
+      return bonus;
+    }
+
+    function renderPromocoes() {
+      const box = document.getElementById('listaPromocoes');
+      const list = state.promocoes || [];
+      if (!list.length) {
+        box.innerHTML = '<div class="empty">Nenhuma promoção cadastrada.</div>';
+        return;
+      }
+      box.innerHTML = list.map(p => {
+        const dtTxt = p.data ? p.data.split('-').reverse().join('/') : 'Todo dia';
+        const appTxt = p.app ? p.app : 'Todos os apps';
+        return `
+          <div class="list-item ${p.ativa ? '' : 'checked'}">
+            <div class="item-left">
+              <input type="checkbox" ${p.ativa ? 'checked' : ''} onchange="togglePromocao('${p.id}')" />
+              <div>
+                <div class="item-title">${p.nome} <span class="tag tag-green">+${brl(p.bonus)}</span></div>
+                <div class="item-sub">${p.inicio} às ${p.fim} • ${dtTxt} • ${appTxt}</div>
+              </div>
+            </div>
+            <button class="del-btn" onclick="delPromocao('${p.id}')">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderResumo() {
+      const ent = (Number(state.entradas.salario) || 0)
+        + (Number(state.entradas.esposa) || 0)
+        + (Number(state.entradas.vr) || 0)
+        + (Number(state.entradas.extra) || 0);
+      const desp = (state.despesas || []).filter(d => d.checked).reduce((s, d) => s + (Number(d.valor) || 0), 0);
+      const sobra = ent - desp;
+      document.getElementById('resEntradas').textContent = brl(ent);
+      document.getElementById('resDespesas').textContent = brl(desp);
+      const elSobra = document.getElementById('resSobra');
+      elSobra.textContent = brl(sobra);
+      elSobra.className = 'val ' + (sobra >= 0 ? 'blue' : 'red');
+    }
+
+    function renderDespesas() {
+      const box = document.getElementById('listaDespesas');
+      if (!state.despesas.length) {
+        box.innerHTML = '<div class="empty">Nenhuma despesa cadastrada.</div>';
+        return;
+      }
+      box.innerHTML = state.despesas.map(d => `
+        <div class="list-item ${d.checked ? '' : 'checked'}">
+          <div class="item-left">
+            <input type="checkbox" ${d.checked ? 'checked' : ''} onchange="toggleDespesa('${d.id}')" />
+            <div>
+              <div class="item-title">${d.nome}${d.tag ? `<span class="tag">${d.tag}</span>` : ''}</div>
+              <div class="item-sub">${brl(d.valor)}</div>
+            </div>
+          </div>
+          <button class="del-btn" onclick="delDespesa('${d.id}')">×</button>
+        </div>
+      `).join('');
+    }
+
+    function renderMercado() {
+      const box = document.getElementById('listaMercado');
+      const total = (state.mercado || []).reduce((s, m) => s + (Number(m.qtd) || 1) * (Number(m.preco) || 0), 0);
+      document.getElementById('mercTotal').textContent = brl(total);
+      if (!state.mercado.length) {
+        box.innerHTML = '<div class="empty">Lista vazia.</div>';
+        return;
+      }
+      box.innerHTML = state.mercado.map(m => `
+        <div class="list-item ${m.checked ? 'checked' : ''}">
+          <div class="item-left">
+            <input type="checkbox" ${m.checked ? 'checked' : ''} onchange="toggleMercado('${m.id}')" />
+            <div>
+              <div class="item-title">${m.qtd}× ${m.nome}</div>
+              <div class="item-sub">${brl((Number(m.qtd)||1) * (Number(m.preco)||0))}</div>
+            </div>
+          </div>
+          <button class="del-btn" onclick="delMercado('${m.id}')">×</button>
+        </div>
+      `).join('');
+    }
+
+    function renderCartoes() {
+      const box = document.getElementById('listaCartoes');
+      if (!state.cartoes.length) {
+        box.innerHTML = '<div class="empty">Nenhum cartão cadastrado.</div>';
+        return;
+      }
+      box.innerHTML = state.cartoes.map(c => `
+        <div class="list-item">
+          <div>
+            <div class="item-title">${c.nome} (venc. dia ${c.venc})</div>
+            <div class="item-sub">Fatura: ${brl(c.fatura)} • Limite: ${brl(c.limite)}</div>
+          </div>
+          <button class="del-btn" onclick="delCartao('${c.id}')">×</button>
+        </div>
+      `).join('');
+    }
+
+    function renderDividas() {
+      const box = document.getElementById('listaDividas');
+      if (!state.dividas.length) {
+        box.innerHTML = '<div class="empty">Nenhuma dívida cadastrada.</div>';
+        return;
+      }
+      box.innerHTML = state.dividas.map(d => `
+        <div class="list-item ${d.paga ? 'checked' : ''}">
+          <div class="item-left">
+            <input type="checkbox" ${d.paga ? 'checked' : ''} onchange="toggleDivida('${d.id}')" />
+            <div>
+              <div class="item-title">${d.nome}</div>
+              <div class="item-sub">${brl(d.valor)}</div>
+            </div>
+          </div>
+          <button class="del-btn" onclick="delDivida('${d.id}')">×</button>
+        </div>
+      `).join('');
+    }
+
+    function renderSonhos() {
+      const box = document.getElementById('listaSonhos');
+      if (!state.sonhos.length) {
+        box.innerHTML = '<div class="empty">Nenhuma meta cadastrada.</div>';
+        return;
+      }
+      box.innerHTML = state.sonhos.map(s => {
+        const pct = s.alvo > 0 ? Math.min(100, Math.round((s.atual / s.alvo) * 100)) : 0;
+        return `
+          <div class="list-item" style="display:block;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div class="item-title">${s.nome} (${pct}%)</div>
+                <div class="item-sub">${brl(s.atual)} de ${brl(s.alvo)}</div>
+              </div>
+              <button class="del-btn" onclick="delSonho('${s.id}')">×</button>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function carregarDemoEntregas() {
+      const hoje = new Date();
+      const mk = (h, m) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), h, m).toISOString();
+      usandoDemo = true;
+      entregasCache = [
+        { id: 'demo_1', valor: 12.50, km: 4.2, gasolina_estimada: 0.65, lucro_estimado: 11.85, plataforma: 'iFood', data_hora: mk(12, 35) },
+        { id: 'demo_2', valor: 9.00, km: 3.1, gasolina_estimada: 0.48, lucro_estimado: 8.52, plataforma: '99Food', data_hora: mk(13, 10) },
+        { id: 'demo_3', valor: 15.00, km: 6.5, gasolina_estimada: 1.01, lucro_estimado: 13.99, plataforma: 'Uber', data_hora: mk(16, 20) },
+        { id: 'demo_4', valor: 14.00, km: 5.0, gasolina_estimada: 0.78, lucro_estimado: 13.22, plataforma: 'iFood', data_hora: mk(22, 45) }
+      ];
+      document.getElementById('entStatus').textContent = 'Modo demonstração (4 corridas de teste carregadas).';
+      renderEntregas();
+      showToast('Dados de demonstração carregados!');
+    }
+
+    // Entregas (Supabase: entregas_corridas)
+    async function loadEntregas() {
+      const sb = getSbClient();
+      const cfg = getSbConfig();
+      const statusEl = document.getElementById('entStatus');
+      if (!sb) {
+        statusEl.textContent = usandoDemo
+          ? 'Modo demonstração (configure URL e Key na aba Sync para dados reais).'
+          : 'Configure a URL e a Key na aba Sync para ver as corridas ou toque em "Carregar demo".';
+        renderEntregas();
+        return;
+      }
+      statusEl.textContent = 'Carregando corridas do Supabase...';
+      try {
+        const { data, error } = await sb
+          .from('entregas_corridas')
+          .select('*')
+          .eq('family_id', cfg.id)
+          .order('data_hora', { ascending: false })
+          .limit(200);
+        if (error) throw error;
+        usandoDemo = false;
+        entregasCache = data || [];
+        statusEl.textContent = entregasCache.length
+          ? `${entregasCache.length} corrida(s) carregada(s).`
+          : 'Nenhuma corrida registrada ainda.';
+        renderEntregas();
+      } catch (err) {
+        statusEl.textContent = 'Erro ao buscar entregas: ' + (err.message || err);
+      }
+    }
+
+    async function delEntrega(id) {
+      if (String(id).startsWith('demo_')) {
+        entregasCache = entregasCache.filter(x => x.id !== id);
+        renderEntregas();
+        showToast('Corrida demo removida.');
+        return;
+      }
+      const sb = getSbClient();
+      if (!sb) return;
+      try {
+        const { error } = await sb.from('entregas_corridas').delete().eq('id', id);
+        if (error) throw error;
+        entregasCache = entregasCache.filter(x => x.id !== id);
+        renderEntregas();
+        showToast('Corrida apagada do Supabase.');
+      } catch (err) {
+        showToast('Erro ao apagar: ' + (err.message || err));
+      }
+    }
+
+    function renderEntregas() {
+      const agora = new Date();
+      const hojeStr = agora.toLocaleDateString('pt-BR');
+      const mesAtual = agora.getMonth();
+      const anoAtual = agora.getFullYear();
+
+      let hBruto = 0, hGas = 0, hLucro = 0, hKm = 0, hQtd = 0, hBonus = 0;
+      let mBruto = 0, mGas = 0, mLucro = 0, mBonus = 0;
+
+      entregasCache.forEach(c => {
+        const dt = new Date(c.data_hora || c.created_at);
+        const valBase = Number(c.valor) || 0;
+        const bonus = calcBonusEntrega(dt, c.plataforma);
+        const valTotal = valBase + bonus;
+        const gas = Number(c.gasolina_estimada) || 0;
+        const luc = (Number(c.lucro_estimado) || (valBase - gas)) + bonus;
+        const km = Number(c.km) || 0;
+
+        if (!isNaN(dt) && dt.toLocaleDateString('pt-BR') === hojeStr) {
+          hBruto += valTotal; hGas += gas; hLucro += luc; hKm += km; hQtd++; hBonus += bonus;
+        }
+        if (!isNaN(dt) && dt.getMonth() === mesAtual && dt.getFullYear() === anoAtual) {
+          mBruto += valTotal; mGas += gas; mLucro += luc; mBonus += bonus;
+        }
+      });
+
+      document.getElementById('entHojeBruto').textContent = brl(hBruto);
+      document.getElementById('entHojeGas').textContent = brl(hGas);
+      document.getElementById('entHojeLucro').textContent = brl(hLucro);
+      document.getElementById('entHojeMeta').textContent =
+        `${hQtd} corrida(s) • ${hKm.toFixed(1)} km hoje` + (hBonus > 0 ? ` • +${brl(hBonus)} de promoções` : '');
+
+      document.getElementById('entMesBruto').textContent = brl(mBruto);
+      document.getElementById('entMesGas').textContent = brl(mGas);
+      document.getElementById('entMesLucro').textContent = brl(mLucro);
+
+      const pct = Math.min(100, Math.max(0, Math.round((mLucro / MOTO_PARCELA) * 100)));
+      const sobraMoto = mLucro - MOTO_PARCELA;
+      document.getElementById('entParcelaTexto').textContent = `${brl(mLucro)} / ${brl(MOTO_PARCELA)} (${pct}%)`;
+      document.getElementById('entParcelaBar').style.width = pct + '%';
+      document.getElementById('entSobraMoto').textContent =
+        `Saldo após parcela da moto: ${brl(sobraMoto)}` + (mBonus > 0 ? ` (inclui +${brl(mBonus)} de promoções)` : '');
+
+      const box = document.getElementById('listaEntregas');
+      if (!entregasCache.length) {
+        box.innerHTML = '<div class="empty">Nenhuma corrida sincronizada.</div>';
+        return;
+      }
+      box.innerHTML = entregasCache.map(c => {
+        const dt = new Date(c.data_hora || c.created_at);
+        const dtTxt = isNaN(dt) ? '' : dt.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const valBase = Number(c.valor) || 0;
+        const bonus = calcBonusEntrega(dt, c.plataforma);
+        const valTotal = valBase + bonus;
+        const km = Number(c.km) || 0;
+        const gas = Number(c.gasolina_estimada) || 0;
+        const luc = (Number(c.lucro_estimado) || (valBase - gas)) + bonus;
+        const porKm = km > 0 ? valTotal / km : 0;
+        return `
+          <div class="list-item">
+            <div>
+              <div class="item-title">
+                ${brl(valTotal)}
+                <span class="tag tag-blue">${c.plataforma || 'App'}</span>
+                ${bonus > 0 ? `<span class="tag tag-green">+${brl(bonus)} promo</span>` : ''}
+              </div>
+              <div class="item-sub">${km.toFixed(1)} km (${brl(porKm)}/km) • Gas: ${brl(gas)} • Lucro: ${brl(luc)}${dtTxt ? ' • ' + dtTxt : ''}</div>
+            </div>
+            <button class="del-btn" onclick="delEntrega('${c.id}')">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      document.getElementById('inSalario').value = state.entradas.salario;
+      document.getElementById('inEsposa').value = state.entradas.esposa;
+      document.getElementById('inVr').value = state.entradas.vr;
+      document.getElementById('inExtra').value = state.entradas.extra;
+      renderResumo();
+      renderDespesas();
+      renderMercado();
+      renderCartoes();
+      renderDividas();
+      renderSonhos();
+      renderPromocoes();
+      renderEntregas();
+    }
+
+    // Supabase Sync
+    function getSbConfig() {
+      try {
+        const raw = localStorage.getItem(SB_CFG_KEY);
+        const cfg = raw ? JSON.parse(raw) : {};
+        return {
+          url: (cfg.url || '').trim().replace(/\/+$/, ''),
+          key: (cfg.key || '').trim(),
+          id: (cfg.id || 'gabriel-principal').trim()
+        };
+      } catch {
+        return { url: '', key: '', id: 'gabriel-principal' };
+      }
+    }
+
+    function loadSbConfigInputs() {
+      const cfg = getSbConfig();
+      document.getElementById('sbUrl').value = cfg.url;
+      document.getElementById('sbKey').value = cfg.key;
+      document.getElementById('sbFamilyId').value = cfg.id;
+    }
+
+    function setSyncStatus(mode, text) {
+      const badge = document.getElementById('syncBadge');
+      badge.className = 'sync-badge ' + (mode || '');
+      document.getElementById('syncText').textContent = text;
+    }
+
+    function getSbClient() {
+      const cfg = getSbConfig();
+      if (!cfg.url || !cfg.key) return null;
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
+      return window.supabase.createClient(cfg.url, cfg.key);
+    }
+
+    async function saveAndTestSync() {
+      const cfg = {
+        url: document.getElementById('sbUrl').value.trim().replace(/\/+$/, ''),
+        key: document.getElementById('sbKey').value.trim(),
+        id: document.getElementById('sbFamilyId').value.trim() || 'gabriel-principal'
+      };
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify(cfg));
+      await syncPull();
+      await loadEntregas();
+    }
+
+    async function syncPush() {
+      const sb = getSbClient();
+      const cfg = getSbConfig();
+      if (!sb) { setSyncStatus('local', 'Local'); return; }
+      setSyncStatus('syncing', 'Sincronizando...');
+      try {
+        const { error } = await sb.from('app_state').upsert({ id: cfg.id, data: state });
+        if (error) throw error;
+        setSyncStatus('ok', 'Sincronizado');
+      } catch (err) {
+        setSyncStatus('err', 'Erro: ' + (err.message || err));
+      }
+    }
+
+    async function syncPull() {
+      const sb = getSbClient();
+      const cfg = getSbConfig();
+      if (!sb) { setSyncStatus('local', 'Local'); return; }
+      setSyncStatus('syncing', 'Buscando...');
+      try {
+        const { data, error } = await sb.from('app_state').select('data').eq('id', cfg.id).maybeSingle();
+        if (error) throw error;
+        if (data && data.data) {
+          state = {
+            ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+            ...data.data,
+            entradas: { ...DEFAULT_STATE.entradas, ...(data.data.entradas || {}) },
+            promocoes: Array.isArray(data.data.promocoes) ? data.data.promocoes : []
+          };
+          if (!state.mercado) state.mercado = [];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          setSyncStatus('ok', 'Sincronizado');
+        } else {
+          await syncPush();
+        }
+      } catch (err) {
+        setSyncStatus('err', 'Erro: ' + (err.message || err));
+      }
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'minhas-financas-backup.json';
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          state = JSON.parse(e.target.result);
+          saveState();
+          showToast('Backup importado!');
+        } catch {
+          showToast('Arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Init
+    loadSbConfigInputs();
+    renderAll();
+    const initialCfg = getSbConfig();
+    if (initialCfg.url && initialCfg.key) {
+      syncPull();
+      loadEntregas();
+    }
+  </script>
+</body>
+</html>
